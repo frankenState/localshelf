@@ -1,0 +1,12 @@
+{
+  "identifier": "default",
+  "description": "LocalShelf main window: file dialogs, events and core APIs.",
+  "windows": ["main"],
+  "permissions": [
+    "core:default",
+    "core:event:default",
+    "core:window:default",
+    "core:path:default",
+    "dialog:default"
+  ]
+}

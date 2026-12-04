@@ -1,0 +1,17 @@
+# Python
+backend/.venv/
+backend/build/
+backend/dist/
+backend/*.spec
+__pycache__/
+*.pyc
+
+# Node / Tauri
+node_modules/
+src-tauri/target/
+src-tauri/gen/
+
+# Local test + runtime data
+.tmp-smoke/
+.taste-skill/
+*.log

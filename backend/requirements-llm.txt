@@ -1,0 +1,9 @@
+# Optional: local GGUF inference engine.
+#
+# llm_client.py works without this file (Ollama REST fallback, or --mock-llm).
+# Install a CPU wheel for Python 3.14 from the community build, then verify:
+#   python -c "import llama_cpp; print(llama_cpp.__version__)"
+#
+#   pip install llama_cpp_python-0.3.16-cp314-cp314-win_amd64.whl
+#
+# See https://github.com/Srinadhch07/llama-cpp-python-wheels/releases

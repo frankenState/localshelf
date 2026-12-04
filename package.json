@@ -1,0 +1,19 @@
+{
+  "name": "localshelf",
+  "version": "1.0.0",
+  "private": true,
+  "description": "LocalShelf — offline local RAG and data studio",
+  "type": "module",
+  "scripts": {
+    "dev": "node scripts/dev-server.mjs",
+    "tauri": "tauri",
+    "tauri:dev": "tauri dev",
+    "tauri:build": "tauri build",
+    "icons": "tauri icon app-icon.png",
+    "build:engine": "powershell -NoProfile -ExecutionPolicy Bypass -File backend/build_sidecar.ps1",
+    "smoke": "python backend/smoke_test.py"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.9.1"
+  }
+}

@@ -1,0 +1,117 @@
+/* LocalShelf design tokens — deliberate, low-saturation studio palette.
+   Every colour, size and rhythm decision lives here; components never hardcode. */
+
+:root {
+  color-scheme: dark;
+
+  /* Surfaces: warm graphite, not blue-black */
+  --bg: #0d0d0e;
+  --surface: #141416;
+  --surface-2: #191a1c;
+  --surface-3: #202124;
+  --surface-hover: #232427;
+  --overlay: rgba(8, 8, 9, 0.78);
+
+  /* Hairlines do the structural work instead of shadows */
+  --line: #26272a;
+  --line-strong: #34363a;
+  --line-soft: #1d1e21;
+
+  /* Ink */
+  --ink: #ececee;
+  --ink-2: #b6b7bd;
+  --ink-3: #86878f;
+  --ink-4: #5d5e66;
+
+  /* Signal: copper accent, used sparingly (one primary action per view) */
+  --accent: #d5a06b;
+  --accent-ink: #1a1206;
+  --accent-soft: rgba(213, 160, 107, 0.14);
+  --accent-line: rgba(213, 160, 107, 0.36);
+
+  --ok: #6ee7a0;
+  --ok-soft: rgba(110, 231, 160, 0.12);
+  --warn: #e3b341;
+  --warn-soft: rgba(227, 179, 65, 0.12);
+  --danger: #e57373;
+  --danger-soft: rgba(229, 115, 115, 0.12);
+
+  /* Type */
+  --font-sans: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system,
+    "Helvetica Neue", sans-serif;
+  --font-display: "Segoe UI Variable Display", "Segoe UI Semibold", system-ui,
+    sans-serif;
+  --font-mono: "Cascadia Mono", "JetBrains Mono", ui-monospace, "Consolas",
+    monospace;
+
+  --fs-micro: 10.5px;
+  --fs-xs: 11.5px;
+  --fs-sm: 12.5px;
+  --fs-base: 13.5px;
+  --fs-md: 15px;
+  --fs-lg: 19px;
+  --fs-xl: 26px;
+
+  --lh-tight: 1.25;
+  --lh-base: 1.55;
+  --tracking-caps: 0.09em;
+
+  /* Space: 4px base */
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 20px;
+  --s-6: 28px;
+  --s-7: 40px;
+
+  --radius-sm: 6px;
+  --radius: 10px;
+  --radius-lg: 14px;
+  --radius-pill: 999px;
+
+  /* Shell */
+  --sidebar-w: 240px;
+  --sidebar-rail: 60px;
+  --header-h: 68px;
+  --inspector-w: 360px;
+
+  --ease: cubic-bezier(0.32, 0.72, 0, 1);
+  --dur: 170ms;
+
+  --ring: 0 0 0 2px var(--bg), 0 0 0 3.5px var(--accent-line);
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f6f5f3;
+  --surface: #ffffff;
+  --surface-2: #faf9f7;
+  --surface-3: #f1efec;
+  --surface-hover: #eceae6;
+  --overlay: rgba(255, 255, 255, 0.8);
+  --line: #e4e1dc;
+  --line-strong: #d3cfc8;
+  --line-soft: #eeebe7;
+  --ink: #17161a;
+  --ink-2: #4a4850;
+  --ink-3: #6f6d76;
+  --ink-4: #94919a;
+  --accent: #a86a35;
+  --accent-ink: #fff8f1;
+  --accent-soft: rgba(168, 106, 53, 0.1);
+  --accent-line: rgba(168, 106, 53, 0.3);
+  --ok: #177a4a;
+  --ok-soft: rgba(23, 122, 74, 0.1);
+  --warn: #8a6100;
+  --warn-soft: rgba(138, 97, 0, 0.1);
+  --danger: #b23a3a;
+  --danger-soft: rgba(178, 58, 58, 0.08);
+  --ring: 0 0 0 2px var(--bg), 0 0 0 3.5px var(--accent-line);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur: 1ms;
+  }
+}
