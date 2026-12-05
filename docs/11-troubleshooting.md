@@ -57,9 +57,12 @@ In the installed app this should never happen, because the port comes from
 ## "No inference engine is ready…"
 
 ```
-No inference engine is ready. Import a .gguf model in Models & Hardware,
-start Ollama, or launch the engine with --mock-llm for a demo.
+No inference engine is ready. Open Models & Hardware, import a .gguf model and
+press Load, start Ollama, or launch the engine with --mock-llm for a demo.
 ```
+
+(If a model is remembered but unloaded, the text names it: `The model 'x.gguf'
+is not loaded.`)
 
 **Cause:** no llama.cpp model is loaded, no model is configured, and no Ollama
 daemon answered within 0.6 s.
@@ -68,8 +71,9 @@ Fix: import and **Load** a model ([05](05-models.md)), start Ollama
 (`ollama serve`, then confirm *Models & Hardware* shows `available`), or run the
 engine with `--mock-llm` if you only want to exercise the UI.
 
-Note that importing a model is not the same as loading it: after a restart the
-path is remembered, but the weights are not in RAM until you press **Load**.
+Note that importing a model still leaves it unloaded after a restart: the path
+is remembered, but the weights are not in RAM until you press **Load**. An
+import in the current session loads the model for you.
 
 ## "llama-cpp-python is not installed in this build"
 
@@ -78,11 +82,33 @@ deliberately does not include it, because there is no official wheel for every
 Python version.
 
 Fix: install the wheel named in `backend/requirements-llm.txt` (Python 3.14), or
-`pip install llama-cpp-python` on 3.11–3.13, or use Ollama as the backend.
+`pip install llama-cpp-python` on 3.11–3.13, or use Ollama as the backend. The
+known-good command for Python 3.14 is:
+
+```bash
+backend/.venv/Scripts/python -m pip install --only-binary :all: \
+  --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu \
+  "llama-cpp-python==0.3.36"
+```
 
 If you are on the **installed** app, this message means the bundled engine was
 built on a machine without the wheel. Rebuild with it installed
 ([09](09-build-and-run.md)). Until then, Ollama or mock mode are the options.
+
+## `WinError -1073741795` / `0xc000001d` when loading a model
+
+**Cause:** the `llama_cpp` wheel was compiled for AVX-512 and this CPU does not
+have it (8th-gen Intel and most laptops do not). The module imports fine and
+dies inside `llama_backend_init`, so it looks like a model problem but is not.
+
+Check what the build targets:
+
+```bash
+backend/.venv/Scripts/python -c "import llama_cpp; print(llama_cpp.llama_print_system_info())"
+```
+
+If it prints `AVX512`, reinstall the AVX2 build: the 0.3.36 CPU wheel from the
+index above. The 0.3.38 CPU wheel is the one that currently ships AVX-512 code.
 
 ## "The bundled embedding model (bge-small-en-v1.5) could not be loaded"
 

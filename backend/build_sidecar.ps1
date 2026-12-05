@@ -34,6 +34,14 @@ if (-not $SkipInstall) {
     if ($LASTEXITCODE -ne 0) { throw "Failed to install PyInstaller." }
 }
 
+# llama_cpp loads its llama.cpp DLLs with ctypes at runtime, which PyInstaller
+# cannot see by itself. Bundle the whole package when it is installed, or an
+# installed app would answer chat with "No inference engine is ready".
+$llamaCppArgs = @()
+if (Test-Path (Join-Path $backend ".venv\Lib\site-packages\llama_cpp")) {
+    $llamaCppArgs += @("--collect-all", "llama_cpp")
+}
+
 Push-Location $backend
 try {
     & $venvPython -m PyInstaller `
@@ -61,6 +69,7 @@ try {
         --hidden-import uvicorn.lifespan.on `
         --hidden-import multipart `
         --hidden-import rapidocr `
+        $llamaCppArgs `
         server.py
     if ($LASTEXITCODE -ne 0) { throw "PyInstaller build failed." }
 }

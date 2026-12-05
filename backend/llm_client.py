@@ -34,7 +34,9 @@ class LlmClient:
         self._llm = None
         self._model_path: str = ""
         self._engine = "none"
-        self._lock = threading.Lock()
+        # Re-entrant: load() holds the lock and calls unload(), which takes it
+        # again. A plain Lock deadlocked every /models/load request.
+        self._lock = threading.RLock()
         self._mock = False
 
     # ------------------------------------------------------------------ lifecycle
@@ -140,9 +142,17 @@ class LlmClient:
             yield from self._ollama_stream(messages, temperature, max_tokens)
             return
 
+        known = config.config.get("model_path") or ""
+        if known:
+            raise LlmError(
+                f"The model '{Path(known).name}' is not loaded. Open Models & Hardware "
+                "and press Load, start Ollama, or launch the engine with --mock-llm "
+                "for a demo."
+            )
         raise LlmError(
-            "No inference engine is ready. Import a .gguf model in Models & Hardware, "
-            "start Ollama, or launch the engine with --mock-llm for a demo."
+            "No inference engine is ready. Open Models & Hardware, import a .gguf "
+            "model and press Load, start Ollama, or launch the engine with "
+            "--mock-llm for a demo."
         )
 
     def complete(self, messages: list[dict[str, str]], max_tokens: int = 256) -> str:

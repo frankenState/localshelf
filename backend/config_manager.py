@@ -129,7 +129,11 @@ class ConfigManager:
 
         self.fallback_used = bool(pointer is None and chosen != DEFAULT_ROOT)
         self.root = chosen
-        if pointer != chosen:
+        # LOCALSHELF_ROOT is a per-run override (a container volume, a smoke run,
+        # a test). Persisting it would send the next normal launch - and the
+        # user's data - to that folder, so an override never rewrites the
+        # bootstrap pointer.
+        if pointer != chosen and not env_root:
             self._write_pointer(chosen)
 
         for name in ("models", "embedding_cache", "captures"):

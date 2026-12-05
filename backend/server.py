@@ -359,6 +359,11 @@ def _scan_models() -> list[dict[str, Any]]:
     found: list[dict[str, Any]] = []
     seen: set[str] = set()
     candidates: list[Path] = []
+    # A .gguf dropped straight into the storage root (for example D:\models
+    # when that folder is the root) is a common "point the app at my models"
+    # move, so the root is part of the shelf too.
+    if config.root.exists():
+        candidates.extend(sorted(config.root.glob("*.gguf")))
     if config.models_dir.exists():
         candidates.extend(sorted(config.models_dir.glob("*.gguf")))
     for linked in config.config.get("linked_models", []) or []:
@@ -378,6 +383,8 @@ def _scan_models() -> list[dict[str, Any]]:
                 "est_ram_gb": round(estimate_model_ram(path) / 1024, 2),
                 "location": "library"
                 if config.models_dir in path.parents
+                else "shelf root"
+                if path.parent == config.root
                 else "linked",
                 "active": str(path) == active,
             }

@@ -164,10 +164,12 @@ async function doImport(mode) {
     return;
   }
   try {
-    await api.post("/models/import", { path, mode });
+    const payload = await api.post("/models/import", { path, mode });
     toast(mode === "copy" ? "Model copied into the shelf" : "Model linked in place", "ok");
     host.querySelector("#import-card").hidden = true;
     await load();
+    // Adding a model should leave chat ready, not one click short of it.
+    await loadModel(payload.path, { afterImport: true });
   } catch (error) {
     toast(error.message, "error", 8000);
   }
@@ -198,8 +200,9 @@ async function load() {
     list.innerHTML = `
       <div class="card card--inset">
         <p class="field__hint" style="margin:0">
-          No .gguf files found in <code>${escapeHtml(payload.models_dir)}</code>.
-          Import one — a 3B Q4_K_M model (Qwen 2.5 or Llama 3.2) fits this machine's budget.
+          No .gguf files found in <code>${escapeHtml(payload.models_dir)}</code>
+          or the storage root. Import one — a 3B Q4_K_M model (Qwen 2.5 or Llama 3.2)
+          fits this machine's budget.
         </p>
       </div>`;
     return;
@@ -227,18 +230,34 @@ async function load() {
     button.addEventListener("click", async () => {
       button.disabled = true;
       button.textContent = "Loading…";
-      try {
-        await api.post("/models/load", { path: button.dataset.load });
-        toast("Model loaded into RAM", "ok");
-        await load();
-        window.dispatchEvent(new Event("localshelf:refresh-health"));
-      } catch (error) {
-        toast(error.message, "error", 9000);
+      const loaded = await loadModel(button.dataset.load);
+      if (!loaded && button.isConnected) {
         button.disabled = false;
         button.textContent = "Load";
       }
     });
   });
+}
+
+async function loadModel(path, { afterImport = false } = {}) {
+  const name = path.split(/[\\/]/).pop() || path;
+  if (afterImport) {
+    toast(`${name} added - loading into RAM, this can take a minute for a big model…`, "ok", 15000);
+  }
+  try {
+    await api.post("/models/load", { path });
+    toast(`${name} loaded - chat is ready`, "ok");
+    await load();
+    window.dispatchEvent(new Event("localshelf:refresh-health"));
+    return true;
+  } catch (error) {
+    toast(
+      afterImport ? `${name} was added, but loading failed: ${error.message}` : error.message,
+      "error",
+      12000
+    );
+    return false;
+  }
 }
 
 async function saveSliders() {

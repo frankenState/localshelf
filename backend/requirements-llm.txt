@@ -1,9 +1,27 @@
-# Optional: local GGUF inference engine.
+# Optional: local GGUF inference engine (CPU).
 #
 # llm_client.py works without this file (Ollama REST fallback, or --mock-llm).
-# Install a CPU wheel for Python 3.14 from the community build, then verify:
-#   python -c "import llama_cpp; print(llama_cpp.__version__)"
+# requirements.txt deliberately does not include it: there is no official wheel
+# for every Python build.
 #
-#   pip install llama_cpp_python-0.3.16-cp314-cp314-win_amd64.whl
+# Python 3.14 / Windows x64, with no Visual Studio build tools:
 #
-# See https://github.com/Srinadhch07/llama-cpp-python-wheels/releases
+#   backend/.venv/Scripts/python -m pip install \
+#     --only-binary :all: \
+#     --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu \
+#     "llama-cpp-python==0.3.36"
+#
+# Pin 0.3.36, not the newest. The 0.3.38 CPU wheel is compiled with AVX-512:
+# it imports fine on a CPU without AVX-512 and then dies at llama_backend_init
+# with WinError -1073741795 (0xc000001d). 0.3.36 is AVX2-only and still new
+# enough for current GGUF architectures (Qwen3.5 "qwen35" landed in llama.cpp
+# in February 2026).
+#
+# Verify the build matches this machine before blaming a model:
+#   backend/.venv/Scripts/python -c "import llama_cpp; print(llama_cpp.llama_print_system_info())"
+#
+# The reported flags (SSE3, AVX, AVX2, F16C, FMA) must all exist on the CPU.
+# If it reports AVX512 on a CPU without it, reinstall with the pin above.
+#
+# See https://github.com/Srinadhch07/llama-cpp-python-wheels/releases for other
+# community wheels (0.3.16 and older predate qwen35 and cannot load Qwen3.5).

@@ -278,11 +278,12 @@ The inference control panel. Three areas.
 
 ### Installed models
 
-`GET /models` scans two places: every `*.gguf` directly inside
-`<STORAGE_ROOT>\models`, and every path in `config.linked_models`. Each row
-shows the file name, size on disk, estimated RAM
-(`size × 1.18 + 420 MB`), and whether it is `library` or `linked`. The active
-model has a green dot and a `loaded` pill; the others have a **Load** button.
+`GET /models` scans three places: every `*.gguf` directly inside the storage
+root, every `*.gguf` inside `<STORAGE_ROOT>\models`, and every path in
+`config.linked_models`. Each row shows the file name, size on disk, estimated
+RAM (`size × 1.18 + 420 MB`), and whether it is `shelf root`, `library` or
+`linked`. The active model has a green dot and a `loaded` pill; the others have
+a **Load** button.
 
 The card header prints the models directory path so you always know where to put
 files. **Rescan** re-reads the directory; **Import .gguf** starts the import
@@ -302,6 +303,9 @@ paste a path and then choose:
   storage root is the thing you back up.
 
 Both modes verify the path exists and ends in `.gguf` before doing anything.
+An import then loads the model straight away, so a freshly added model is ready
+for chat without a second click; if loading fails (for example the inference
+wheel is missing) the toast says why and the model stays in the list.
 Full detail, including where to get the file: [05 — Models](05-models.md).
 
 ### Inference settings
@@ -409,5 +413,6 @@ switch the storage root, and browse/export history. Only the two chat routes
 need an inference engine, and they fail with an explicit message rather than
 hanging:
 
-> No inference engine is ready. Import a .gguf model in Models & Hardware,
-> start Ollama, or launch the engine with `--mock-llm` for a demo.
+> No inference engine is ready. Open Models & Hardware, import a .gguf model
+> and press Load, start Ollama, or launch the engine with `--mock-llm` for a
+> demo.

@@ -572,7 +572,7 @@ token instead of killing the stream.
 
 ```
 event: error
-data: {"error":"No inference engine is ready. Import a .gguf model…","session_id":"ab12…"}
+data: {"error":"No inference engine is ready. Open Models & Hardware…","session_id":"ab12…"}
 ```
 
 `session_id` is present for `LlmError` and `EmbeddingUnavailable`, absent for

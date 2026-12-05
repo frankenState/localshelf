@@ -165,8 +165,12 @@ Two ways, same result: the file is known to the app and can be loaded.
      the file. It is imported immediately in **link** mode.
    - In a browser tab the dialog is unavailable; a small card appears instead.
      Paste the absolute path, then press **Link** or **Copy in**.
-3. The model appears in **Installed models** with its size and estimated RAM.
-4. Press **Load** on its row.
+3. The model appears in **Installed models** with its size and estimated RAM
+   and is loaded into RAM right away. A 9B model takes about a minute to load;
+   the toast says so and then reports either "loaded - chat is ready" or the
+   reason loading failed.
+4. If you removed it from memory with **Unload & free RAM**, press **Load** on
+   its row to bring it back.
 
 `Link` vs `Copy in`:
 
@@ -210,10 +214,12 @@ curl -s http://127.0.0.1:8765/system/health
 curl -s -X POST http://127.0.0.1:8765/models/unload
 ```
 
-Loading also writes `model_path` into `config.json`, so the app remembers your
-choice across restarts — but it does **not** auto-load on startup. You press
-**Load** once per session. That is intentional: an app that grabs 2.3 GB the
-moment it opens is unwelcome on a shared machine.
+*Models & Hardware* loads a model as part of the import, and the **Load**
+button does the same for any row. Loading writes `model_path` into
+`config.json`, so the app remembers your choice across restarts — but it does
+**not** auto-load on startup. After a restart, press **Load** once. That is
+intentional: an app that grabs 2.3 GB the moment it opens is unwelcome on a
+shared machine.
 
 ## What loading actually does
 
@@ -295,7 +301,7 @@ Cheap checks that catch most bad downloads:
 | `llama-cpp-python is not installed in this build…` | this Python build has no llama.cpp wheel | install the CPU wheel (see [09](09-build-and-run.md)) or use Ollama |
 | Load succeeds, first answer is very slow | model being read from disk into RAM | wait; subsequent turns are faster |
 | Answer quality is poor / it ignores the context | model too small, or a base (non-instruct) model | use a 3B+ instruct model at Q4_K_M or better |
-| `No inference engine is ready…` | no model loaded and no Ollama | load a model, start Ollama, or run `--mock-llm` |
+| `No inference engine is ready…` | no model imported/loaded and no Ollama | import a model, press **Load**, start Ollama, or run `--mock-llm` |
 | Engine dies during load | not enough free RAM for `n_ctx` | lower `n_ctx` to 2048, close other apps, retry |
 | Model row missing after restart | it was a *linked* file that moved | re-import the new path |
 | Chroma/vector errors are irrelevant here | — | LocalShelf does not use Chroma |

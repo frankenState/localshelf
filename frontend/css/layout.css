@@ -179,21 +179,28 @@ body {
   border-top: 1px solid var(--line-soft);
 }
 
-/* Collapsed rail behaviour */
+/* Collapsed rail behaviour — icons sit on the rail's centre line.
+   Text is taken out of the flex flow (display: none) rather than only faded,
+   so the item gap and label box cannot drag the icons off centre. */
 .app[data-collapsed="true"] .brand {
   justify-content: center;
+  gap: 0;
   padding: 0;
 }
 
 .app[data-collapsed="true"] .brand__text,
 .app[data-collapsed="true"] .nav__label,
-.app[data-collapsed="true"] .nav__group,
-.app[data-collapsed="true"] .status-pill__detail {
+.app[data-collapsed="true"] .status-pill__body {
+  display: none;
+}
+
+.app[data-collapsed="true"] .nav__group {
   opacity: 0;
   pointer-events: none;
 }
 
 .app[data-collapsed="true"] .nav__item {
+  gap: 0;
   justify-content: center;
   padding: 10px 0;
 }
@@ -201,6 +208,13 @@ body {
 .app[data-collapsed="true"] .sidebar__footer {
   display: grid;
   justify-items: center;
+}
+
+.app[data-collapsed="true"] .status-pill {
+  width: auto;
+  gap: 0;
+  justify-content: center;
+  padding: var(--s-2);
 }
 
 /* -------------------------------------------------------------------- stage */

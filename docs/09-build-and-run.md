@@ -31,8 +31,10 @@ launcher is Python, and the Tauri CLI is the Rust `cargo tauri`.
 python -m venv backend/.venv
 backend/.venv/Scripts/pip install -r backend/requirements.txt
 
-# 2. optional: real llama.cpp inference (see the caveat below)
-backend/.venv/Scripts/pip install llama_cpp_python-0.3.16-cp314-cp314-win_amd64.whl
+# 2. real llama.cpp inference (see the caveat below)
+backend/.venv/Scripts/python -m pip install --only-binary :all: \
+  --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu \
+  "llama-cpp-python==0.3.36"
 
 # 3. nothing else — no Node toolchain.
 #    Only for the desktop shell / installer, once:
@@ -53,17 +55,26 @@ No PyTorch, no LangChain, no transformers. That is what keeps the bundle near
 
 ### The llama.cpp wheel caveat
 
-`llama-cpp-python` has no official PyPI wheel for Python 3.14. `requirements-llm.txt`
-documents the community CPU build used here:
+PyPI has no official wheel for Python 3.14, but the project's CPU wheel index
+does. `requirements-llm.txt` documents the exact command and the one trap:
 
-```
-pip install llama_cpp_python-0.3.16-cp314-cp314-win_amd64.whl
-python -c "import llama_cpp; print(llama_cpp.__version__)"
+```bash
+backend/.venv/Scripts/python -m pip install --only-binary :all: \
+  --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu \
+  "llama-cpp-python==0.3.36"
+backend/.venv/Scripts/python -c "import llama_cpp; print(llama_cpp.llama_print_system_info())"
 ```
 
-If you are on Python 3.11–3.13, `pip install llama-cpp-python` from PyPI is the
-simpler route. Without either, the engine still runs: it falls back to Ollama,
-and mock mode needs nothing at all.
+Pin **0.3.36**. The 0.3.38 CPU wheel is built with AVX-512 and dies with
+`0xc000001d` on any CPU without it (all 8th-gen Intel laptops, most others).
+The `llama_print_system_info()` line above must only list flags your CPU has.
+0.3.36 is also new enough for current architectures: Qwen3.5 (`qwen35`) support
+landed in llama.cpp in February 2026.
+
+On Python 3.11–3.13, `pip install llama-cpp-python` from PyPI is the simpler
+route. Without any wheel the engine still runs: it falls back to Ollama, and
+mock mode needs nothing at all. `PACKAGE` bundles `llama_cpp` into the engine
+when it is installed in `backend/.venv`.
 
 ## Run modes
 
