@@ -6,7 +6,7 @@
   "build": {
     "frontendDist": "../frontend",
     "devUrl": "http://127.0.0.1:1420",
-    "beforeDevCommand": "node scripts/dev-server.mjs"
+    "beforeDevCommand": "python scripts/localshelf.py --ui-only"
   },
   "app": {
     "withGlobalTauri": true,

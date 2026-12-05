@@ -70,4 +70,4 @@ finally {
 
 Write-Host ""
 Write-Host "Engine bundle: $backend\dist\$Name\$Name.exe"
-Write-Host "Next: npm run tauri:build"
+Write-Host "Next: PACKAGE.cmd (or: cargo tauri build)"

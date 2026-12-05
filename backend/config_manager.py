@@ -108,6 +108,11 @@ class ConfigManager:
         """Resolve the active root, create the directory layout, load config."""
         pointer = self._read_pointer()
         candidates: list[Path] = []
+        # An explicit root wins over the pointer. That is how the container keeps
+        # its data in the mounted /data volume instead of a Windows-style path.
+        env_root = os.environ.get("LOCALSHELF_ROOT")
+        if env_root:
+            candidates.append(Path(env_root))
         if pointer:
             candidates.append(pointer)
         candidates.append(DEFAULT_ROOT)

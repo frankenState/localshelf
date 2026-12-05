@@ -2,8 +2,9 @@
 
 The UI is plain ES modules, plain CSS and one HTML file. There is **no
 bundler, no framework, no build step and no npm runtime dependency**. Tauri ships
-`frontend/` as static assets; `npm run dev` serves the same folder through a
-20-line Node static server. Editing a file and refreshing shows the change.
+`frontend/` as static assets; `scripts/localshelf.py` serves the same folder
+through a small Python static server (`http.server`). Editing a file and
+refreshing shows the change.
 
 That is a deliberate constraint: the whole interface is ~2,500 lines you can read
 in one sitting, and there is no toolchain that can break between releases.

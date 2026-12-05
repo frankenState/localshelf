@@ -111,7 +111,7 @@ safety net for a wedged model load.
 3. the Tauri command `get_api_base`,
 4. `http://127.0.0.1:8765` — the fixed port used by the development workflow.
 
-That is why `npm run dev` plus `python backend/server.py --port 8765` works in a
+That is why `START.cmd` (which starts both) or `python backend/server.py --port 8765` works in a
 plain browser with no Tauri at all.
 
 ## Concurrency and state
@@ -229,13 +229,13 @@ Every frame is `event: <name>\ndata: <json>\n\n`. The browser reader splits on
 
 ## Development vs packaged
 
-| | `tauri dev` / `npm run dev` | Installed app |
+| | `cargo tauri dev` / `START.cmd` | Installed app |
 | --- | --- | --- |
 | Engine entry | `backend/server.py` through the venv interpreter | `engine/localshelf-engine.exe` (PyInstaller onedir) |
-| Frontend | `scripts/dev-server.mjs` on `127.0.0.1:1420`, hot reload by refresh | static files embedded in the exe |
+| Frontend | `scripts/localshelf.py --ui-only` on `127.0.0.1:1420`, hot reload by refresh | static files embedded in the exe |
 | Embedder path | `backend/assets/embedder` | `_internal/assets/embedder` inside the resource dir |
 | Native dialogs | available (`tauri dev`) | available |
-| Browser-only `npm run dev` | dialogs fall back to typed paths | n/a |
+| Browser-only `START.cmd` | dialogs fall back to typed paths | n/a |
 
 The onedir bundle is chosen over onefile deliberately: onefile unpacks ~200 MB
 into `%TEMP%` on every launch, which costs seconds of cold start and leaves

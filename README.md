@@ -35,38 +35,50 @@ OS-level directory the app does not control.
 ## Requirements
 
 - Windows 10/11 with the WebView2 runtime (present on current Windows builds)
-- Python 3.11–3.14 with a local venv (deps install from wheels only)
-- Node 20+ for the Tauri CLI
-- Rust 1.77+ (`rustup`) for the desktop shell
+- Python 3.11–3.14 with a local venv (deps install from wheels only) — the launcher
+  creates and fills the venv for you on first run
+- Rust 1.77+ (`rustup`) only when building the desktop shell / installer
+- Docker (optional) for the container mode
 - A GGUF model, e.g. Qwen 2.5 3B Instruct Q4_K_M or Llama 3.2 3B Instruct
   Q4_K_M (~2 GB RAM each) — never bundled with the installer
 
-## Run it locally (development)
+## Run it locally
+
+There is no Node, no npm and no build step. Two wrappers and one Python script:
 
 ```bash
-# 1. engine dependencies
-python -m venv backend/.venv
-backend/.venv/Scripts/pip install -r backend/requirements.txt
-# Optional real inference (Python 3.14 CPU wheel) — see backend/requirements-llm.txt
-backend/.venv/Scripts/pip install llama_cpp_python-0.3.16-cp314-cp314-win_amd64.whl
+START.cmd          # Windows: menu → 1) Local  2) Docker  3) Auto
+./START.sh         # Linux / macOS: same menu
+```
 
-# 2. UI dependencies (Tauri CLI only)
-npm install
+**Local** checks `backend/.venv` against the pins in `backend/requirements.txt`
+(and offers to create the venv or install what is missing), starts the engine on
+`127.0.0.1:8765`, serves the UI on `http://127.0.0.1:1420`, and stops both on
+Ctrl+C. **Docker** runs the same app in a container with its data in a named
+volume. **Auto** takes the local path when the venv is ready and Docker when it
+is not.
 
-# 3. engine, mock mode needs no model at all
-backend/.venv/Scripts/python backend/server.py --mock-llm --port 8765
+```bash
+# skip the menu
+python scripts/localshelf.py --mode local
+python scripts/localshelf.py --mode docker
 
-# 4. UI, in another terminal
-npm run dev            # http://127.0.0.1:1420
+# UI only (what `cargo tauri dev` runs as beforeDevCommand)
+python scripts/localshelf.py --ui-only
+
+# no .gguf yet? deterministic mock replies instead:
+python scripts/localshelf.py --mode local --mock
 ```
 
 The UI falls back to `http://127.0.0.1:8765` when it is not running inside
 Tauri; append `?api=http://127.0.0.1:PORT` to point it elsewhere.
 
-Or run the whole desktop app (the shell spawns the engine itself):
+Or run the whole desktop app (the shell spawns the engine itself). This is the
+only path that needs Rust:
 
 ```bash
-npm run tauri:dev
+cargo install tauri-cli --locked --version ^2   # once
+cargo tauri dev
 ```
 
 Without a loaded model, chat reports a clear error; ingestion and the Data
@@ -76,8 +88,18 @@ whole SSE/citation/SQL path can be exercised on a machine with no model.
 ## Build the installer
 
 ```bash
-npm run build:engine      # PyInstaller onedir bundle → backend/dist/localshelf-engine
-npm run tauri:build       # NSIS installer → src-tauri/target/release/bundle/nsis
+PACKAGE.cmd / ./PACKAGE.sh
+# prints the current version, recommends the next patch (1.0.0 → 1.0.1), lets you
+# type any N.N.N, then rebuilds the engine and runs `cargo tauri build`.
+```
+
+Steps the script performs, if you want them individually:
+
+```bash
+powershell -NoProfile -ExecutionPolicy Bypass -File backend/build_sidecar.ps1
+#   PyInstaller onedir bundle → backend/dist/localshelf-engine
+cargo tauri build
+#   NSIS installer → src-tauri/target/release/bundle/nsis
 ```
 
 The engine ships as a **onedir** bundle (fast cold start) referenced from

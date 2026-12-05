@@ -23,7 +23,12 @@ The sidebar footer shows engine status, refreshed every 10 seconds:
 | Pill text | Meaning |
 | --- | --- |
 | `Offline ready` + model name and engine | engine answered `/system/health` |
-| `Engine offline` / `retrying on localhost…` | no answer within 5 s; the shell is polling |
+| `Engine offline` / `start it with START.cmd` | no answer within 5 s; the shell is polling |
+
+While the engine has never answered, a banner sits above the stage: *The local
+engine is not running* with the command to start it and a **Retry** button. It
+hides itself as soon as `/system/health` succeeds, so a mid-session engine
+restart does not take over the screen.
 
 ---
 

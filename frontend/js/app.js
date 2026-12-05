@@ -22,6 +22,9 @@ const rootPill = document.getElementById("root-pill");
 const statusDot = document.getElementById("status-dot");
 const statusTitle = document.getElementById("status-title");
 const statusDetail = document.getElementById("status-detail");
+const offlineBanner = document.getElementById("offline-banner");
+
+document.getElementById("offline-retry").addEventListener("click", () => refreshHealth());
 
 let current = null;
 let health = null;
@@ -95,11 +98,15 @@ async function refreshHealth() {
     rootPill.textContent = health.root;
     rootPill.title = `Storage root: ${health.root}`;
     document.body.dataset.ready = "true";
+    offlineBanner.hidden = true;
   } catch {
     statusDot.style.color = "var(--warn)";
     statusDot.classList.remove("dot--live");
     statusTitle.textContent = "Engine offline";
-    statusDetail.textContent = "retrying on localhost…";
+    statusDetail.textContent = "start it with START.cmd";
+    // Only nag when the app never came up; a mid-session restart recovers on
+    // its own and should not take over the screen.
+    if (document.body.dataset.ready !== "true") offlineBanner.hidden = false;
   }
   return health;
 }

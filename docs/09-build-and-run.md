@@ -2,7 +2,8 @@
 
 Three things can be built independently: the **engine** (Python → PyInstaller),
 the **UI** (already static), and the **installer** (Tauri → NSIS). For everyday
-work you need none of them — `npm run tauri:dev` runs the source directly.
+work you need none of them — `cargo tauri dev` runs the source directly, and
+`START.cmd` runs everything in the browser with no Rust at all.
 
 ## Prerequisites
 
@@ -11,12 +12,17 @@ work you need none of them — `npm run tauri:dev` runs the source directly.
 | Windows 10/11 | — | only the Windows NSIS target is wired up |
 | WebView2 runtime | current | Evergreen on Windows 11; a separate install on old Windows 10 |
 | Python | 3.11–3.14 (64-bit) | engine; wheels only, no compiler needed |
-| Node.js | 20+ | only for the Tauri CLI |
-| Rust (rustup) | 1.77+ | desktop shell |
+| Docker (optional) | any recent | only for the container mode |
+| Rust (rustup) | 1.77+ | desktop shell and installer |
 | MSVC build tools | VS 2022 C++ workload | `rustc` link step for the shell |
 | ~4 GB free disk | — | Rust target dir is large; the engine bundle is ~200 MB |
 
-Verified on this machine: Python 3.14.5, Node 24.14.1, Rust 1.99.1.
+Verified on this machine: Python 3.14.5, Rust 1.99.1, Docker 29.5.3 (the CLI;
+the daemon was not running during those checks, so the container image was not
+built here).
+
+There is **no Node.js and no npm anywhere** in this project: the UI is static, the
+launcher is Python, and the Tauri CLI is the Rust `cargo tauri`.
 
 ## One-time setup
 
@@ -28,8 +34,9 @@ backend/.venv/Scripts/pip install -r backend/requirements.txt
 # 2. optional: real llama.cpp inference (see the caveat below)
 backend/.venv/Scripts/pip install llama_cpp_python-0.3.16-cp314-cp314-win_amd64.whl
 
-# 3. UI tooling (Tauri CLI only)
-npm install
+# 3. nothing else — no Node toolchain.
+#    Only for the desktop shell / installer, once:
+cargo install tauri-cli --locked --version ^2
 ```
 
 `backend/requirements.txt` is CPU-only and deliberately small:
@@ -74,35 +81,91 @@ backend/.venv/Scripts/python backend/server.py --mock-llm --port 8765
 
 It prints one JSON line and then serves quietly (uvicorn log level `warning`,
 access log off). Stop it with Ctrl+C; it also exits when stdin closes, which is
-how the shell tears it down.
+how the shell tears it down. An EOF within the first two seconds is ignored —
+that is a double-clicked exe or a `--port` run from a shell with no parent
+holding the other end, and exiting there made standalone runs die instantly.
 
-### B. UI only (browser)
+### B. Local, one command (browser)
 
 ```bash
-npm run dev            # http://127.0.0.1:1420
+START.cmd              # Windows: menu → 1) Local  2) Docker  3) Auto
+./START.sh             # Linux / macOS: same menu
+```
+
+Both wrappers only locate a Python and run `scripts/localshelf.py`. Pick
+**Local** (or pass `--mode local`) and the launcher:
+
+1. checks `backend/.venv` against the pins in `backend/requirements.txt` using
+   `importlib.metadata` — no heavy imports, ~0.2 s — and offers to create the
+   venv or `pip install -r` when they do not match (that is the only step that
+   needs a network, once);
+2. starts the engine on `127.0.0.1:8765` with its stdin held open, the same
+   contract the Tauri shell uses, and prints the port line it emits;
+3. serves `frontend/` on `http://127.0.0.1:1420` and prints both URLs;
+4. stops the engine on Ctrl+C, and exits with the engine's code if it dies first.
+
+| Flag | Effect |
+| --- | --- |
+| `--mode local\|docker\|auto` | skip the menu |
+| `--mock` | `--mock-llm`: deterministic tokens, no model needed (`LOCALSHELF_MOCK=1` too) |
+| `--ui-only` | serve `frontend/` only — Tauri's `beforeDevCommand` path |
+| `--port N` / `--engine-port N` | move the UI (1420) or the engine (8765) |
+| `--bind ADDR` | interface to listen on (default `127.0.0.1`) |
+| `--system` | use the current interpreter instead of `backend/.venv` (container) |
+| `--rebuild` | force a Docker image rebuild |
+| `--yes` | accept the setup prompts |
+
+### C. UI only (browser)
+
+```bash
+python scripts/localshelf.py --ui-only        # http://127.0.0.1:1420
 ```
 
 With the engine on port 8765 the UI finds it by default. To point elsewhere, use
 `http://127.0.0.1:1420/?api=http://127.0.0.1:9000`. Native file/directory
 dialogs are unavailable here, so views fall back to typed paths.
 
-### C. Whole desktop app (normal development)
+When the engine is not reachable the shell shows a banner above the stage with
+the commands to start it (`START.cmd`, or
+`python backend/server.py --port 8765` when the UI is already up) and a
+**Retry** button, instead of only retrying silently.
+
+### D. Whole desktop app (normal development)
 
 ```bash
-npm run tauri:dev
+cargo tauri dev        # once: cargo install tauri-cli --locked --version ^2
 ```
 
-Tauri runs `scripts/dev-server.mjs` as `beforeDevCommand`, opens the window, and
-the Rust `setup()` hook spawns `backend/.venv/Scripts/python.exe server.py`. The
-webview gets the port from `get_api_base`. Native dialogs work. This is the mode
-to use when touching Rust or testing drag-drop.
+Tauri runs `python scripts/localshelf.py --ui-only` as `beforeDevCommand`, opens
+the window, and the Rust `setup()` hook spawns
+`backend/.venv/Scripts/python.exe server.py`. The webview gets the port from
+`get_api_base`. Native dialogs work. This is the mode to use when touching Rust
+or testing drag-drop.
+
+### E. Docker
+
+```bash
+python scripts/localshelf.py --mode docker    # or START.cmd → 2
+```
+
+That is `docker compose build` (first run only, or with `--rebuild`) followed by
+`docker compose up`, with `docker compose down` on Ctrl+C. The compose file
+publishes both ports on the loopback interface only — `127.0.0.1:1420` for the UI
+and `127.0.0.1:8765` for the engine — and mounts the `localshelf-data` volume at
+`/data`, which `LOCALSHELF_ROOT` makes the storage root. The image is
+`python:3.13-slim` (3.13, because onnxruntime and fastembed publish no 3.14
+wheels), installs `backend/requirements.txt` at build time, runs as an
+unprivileged user and never writes into the image. `LOCALSHELF_MOCK=1` in the
+environment gives mock tokens.
+
+Docker Desktop has to be running: when the daemon does not answer, the launcher
+says exactly that and exits instead of printing a compose stack trace.
 
 ## Building the engine bundle
 
 ```bash
-npm run build:engine
-# equivalent:
 powershell -NoProfile -ExecutionPolicy Bypass -File backend/build_sidecar.ps1
+# PACKAGE.cmd runs exactly this before every installer build
 ```
 
 What the script does:
@@ -157,22 +220,33 @@ because both loaders use explicit local paths.
 ## Building the installer
 
 ```bash
-npm run tauri:build                       # release
-npx tauri build --debug --bundles nsis    # debug, much faster
+PACKAGE.cmd                                # asks for the version, then builds both
+cargo tauri build --debug --bundles nsis   # debug, much faster, no version prompt
 ```
+
+`PACKAGE.cmd` / `PACKAGE.sh` (`scripts/package.py`) prints the current version
+and the recommended next one (`1.0.0 → 1.0.1`, a patch bump), accepts Enter or
+any `N.N.N` you type, and stamps the result into all three places that report it:
+`src-tauri/tauri.conf.json` (the source of truth), `src-tauri/Cargo.toml` and
+`APP_VERSION` in `backend/config_manager.py`. Then it rebuilds the engine bundle
+(`--skip-engine` reuses `backend/dist`) and runs `cargo tauri build`. If the Tauri
+CLI is missing it offers the one-time
+`cargo install tauri-cli --locked --version ^2`. Non-interactive equivalents:
+`--yes` (take the recommendation) and `--version 1.2.0`.
 
 | | Debug | Release |
 | --- | --- | --- |
 | Rust profile | unoptimised | `opt-level="s"`, LTO, strip |
 | Installer path | `src-tauri/target/debug/bundle/nsis/` | `src-tauri/target/release/bundle/nsis/` |
 | Approx. build time | several minutes | longer (LTO + single codegen unit) |
-| Measured installer | **129.5 MiB** (`LocalShelf_1.0.0_x64-setup.exe`) | not built on this machine |
+| Measured installer | **129.5 MiB** (`LocalShelf_1.0.0_x64-setup.exe`) | **188.3 MiB** (197,404,813 bytes) |
 
 The installer is large because it contains the Python runtime, ONNX Runtime,
 pandas/NumPy, DuckDB, PyMuPDF, the 63 MiB embedder and — since Scan & Import —
-the 32 MiB OCR weights plus `opencv-python-headless`, so expect roughly **+95 MB**
-over the 1.0.0 figure. That is the price of shipping an offline engine with no
-installer-time downloads. If you need the old size back, dropping
+the 32 MiB OCR weights plus `opencv-python-headless` - which is why the release
+build measures 188.3 MiB against the 129.5 MiB debug figure from before Scan &
+Import. That is the price of shipping an offline engine with no installer-time
+downloads. If you need the old size back, dropping
 `--collect-binaries cv2` is not enough: `rapidocr` imports OpenCV itself.
 
 What gets bundled: `bundle.resources` maps
@@ -197,8 +271,10 @@ LocalShelf_1.0.0_x64-setup.exe
 | Variable | Read by | Purpose |
 | --- | --- | --- |
 | `LOCALSHELF_BOOTSTRAP_DIR` | `config_manager` | override where `bootstrap.json` lives (tests) |
+| `LOCALSHELF_ROOT` | `config_manager` | force the storage root (the container sets `/data`) |
 | `LOCALSHELF_EMBEDDER_DIR` | `rag_engine` | override the bundled weights directory |
-| `LOCALSHELF_PORT` / `PORT` | `scripts/dev-server.mjs` | UI dev server port (default 1420) |
+| `LOCALSHELF_MOCK` | `scripts/localshelf.py` | `1` = `--mock-llm` (also passed into the container) |
+| `LOCALSHELF_PORT` / `PORT` | `scripts/localshelf.py` | UI port when `--port` is not given (default 1420) |
 | `FASTEMBED_CACHE_PATH`, `HF_HOME`, `HF_HUB_OFFLINE`, `TRANSFORMERS_OFFLINE` | set **by** the engine | keep caches in the root, forbid downloads |
 
 None are required in normal use.
@@ -247,22 +323,23 @@ The engine is not running, or is on a different port. Check
 `GET http://127.0.0.1:8765/system/health` in a browser; if it fails, start the
 engine with `--port 8765`, or open the UI with `?api=…`.
 
-### `npm run dev` binds the wrong port
+### The launcher binds the wrong port
 
-Some shells export `PORT=0`. The server ignores non-positive values and falls
-back to 1420, but if you set `LOCALSHELF_PORT` to something in use the bind
-fails. Unset it or pick another port.
+Some shells export `PORT=0`. `scripts/localshelf.py` falls back to 1420 there and
+fails loudly when 1420 or 8765 is already taken. Pick another port with
+`--port N` / `--engine-port N` (the UI follows the engine port only when you
+pass `?api=`).
 
 ## Clean rebuild
 
 ```bash
 # engine
 rm -rf backend/build backend/dist backend/*.spec
-npm run build:engine
+powershell -NoProfile -ExecutionPolicy Bypass -File backend/build_sidecar.ps1
 
 # shell + installer
 rm -rf src-tauri/target          # expensive: full Rust rebuild
-npm run tauri:build
+PACKAGE.cmd
 ```
 
 `backend/localshelf-engine.spec` is generated by PyInstaller and gitignored. If
@@ -283,8 +360,9 @@ and models survive. Delete the root yourself if you want them gone.
 
 ## What was actually built here
 
-On this machine the debug installer was produced and is 129.5 MiB, newer than
-both the vendored weights and the engine bundle, so it contains them. It has
-**not been installed or launched**, so the installed-layout resource path is
-inferred from `tauri.conf.json` and `lib.rs`, not exercised. A release installer
-has not been produced. Details: [10](10-testing-and-verification.md).
+On this machine `PACKAGE.cmd` (as `python scripts/package.py --version 1.0.0
+--yes`) rebuilt the engine bundle and produced the release installer:
+`src-tauri/target/release/bundle/nsis/LocalShelf_1.0.0_x64-setup.exe`, 197,404,813
+bytes. It has **not been installed or launched**, so the installed-layout
+resource path is still inferred from `tauri.conf.json` and `lib.rs` rather than
+exercised. Details: [10](10-testing-and-verification.md).

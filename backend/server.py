@@ -18,6 +18,7 @@ import re
 import socket
 import sys
 import threading
+import time
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
@@ -717,10 +718,10 @@ def chat(body: ChatBody) -> StreamingResponse:
 
 
 # ------------------------------------------------------------------------ launch
-def _bind(port: int) -> socket.socket:
+def _bind(host: str, port: int) -> socket.socket:
     sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-    sock.bind(("127.0.0.1", port))
+    sock.bind((host, port))
     sock.listen(128)
     return sock
 
@@ -728,6 +729,9 @@ def _bind(port: int) -> socket.socket:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="LocalShelf engine")
     parser.add_argument("--port", type=int, default=0)
+    # Loopback by default; the container passes 0.0.0.0 so the published ports
+    # reach it. Nothing outside the host/container can connect either way.
+    parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--mock-llm", action="store_true")
     parser.add_argument("--print-config", action="store_true")
     args = parser.parse_args(argv)
@@ -747,16 +751,26 @@ def main(argv: list[str] | None = None) -> int:
 
     import uvicorn
 
-    sock = _bind(args.port)
+    sock = _bind(args.host, args.port)
     port = sock.getsockname()[1]
     print(json.dumps({"port": port, "root": str(config.root), "engine": llm.status["engine"]}), flush=True)
 
     # Exit cleanly if the parent closes our stdin (Tauri teardown).
+    #
+    # A double-clicked exe or `... server.py --port 8765` from a shell also hits
+    # EOF, immediately, because nothing is holding the other end. Exiting there
+    # made the engine unusable standalone: it printed its port and vanished. So
+    # an EOF within the first couple of seconds means "no parent to follow" and
+    # we keep serving; a later EOF still means the parent went away.
+    started = time.monotonic()
+
     def watch_stdin() -> None:
         try:
             sys.stdin.read()
         except Exception:
             pass
+        if time.monotonic() - started < 2.0:
+            return
         os._exit(0)
 
     threading.Thread(target=watch_stdin, daemon=True).start()

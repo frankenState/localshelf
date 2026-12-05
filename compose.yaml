@@ -1,0 +1,21 @@
+# LocalShelf — `docker compose up --build`, then open http://127.0.0.1:1420
+#
+# Both ports are published on the loopback interface only: the UI talks to the
+# engine at 127.0.0.1:8765, and neither is reachable from the network.
+
+services:
+  localshelf:
+    build: .
+    image: localshelf:dev
+    ports:
+      - "127.0.0.1:1420:1420"
+      - "127.0.0.1:8765:8765"
+    volumes:
+      - localshelf-data:/data
+    environment:
+      LOCALSHELF_MOCK: ${LOCALSHELF_MOCK:-0}
+    stop_grace_period: 5s
+    restart: "no"
+
+volumes:
+  localshelf-data:

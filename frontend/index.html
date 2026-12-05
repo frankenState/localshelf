@@ -93,6 +93,18 @@
           </div>
         </header>
 
+        <div class="offline-banner" id="offline-banner" hidden>
+          <div class="offline-banner__text">
+            <strong>The local engine is not running.</strong>
+            <span>
+              Run <code>START.cmd</code> in the project folder (or <code>./START.sh</code> on
+              Linux and macOS) and pick Local or Docker. If the UI is already up, start the
+              engine alone with <code>python backend/server.py --port 8765</code>.
+            </span>
+          </div>
+          <button class="btn btn--ghost" id="offline-retry">Retry</button>
+        </div>
+
         <div class="stage__body" id="stage-body">
           <section class="view" id="view-root"></section>
         </div>

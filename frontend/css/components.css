@@ -856,3 +856,44 @@ button.list__row:hover {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* ------------------------------------------------------------------ offline
+   Shown only when the engine never came up, so a UI-only start without a
+   running backend explains itself instead of retrying into the void. */
+.offline-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-4, 16px);
+  margin: var(--s-3, 12px) var(--s-6, 24px) 0;
+  padding: var(--s-3, 12px) var(--s-4, 16px);
+  border: 1px solid var(--accent-line);
+  border-radius: var(--radius);
+  background: var(--accent-soft);
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+}
+
+.offline-banner[hidden] {
+  display: none;
+}
+
+.offline-banner__text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.offline-banner__text strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.offline-banner code {
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--surface-3);
+  color: var(--accent);
+}

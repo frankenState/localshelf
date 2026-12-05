@@ -22,9 +22,14 @@ you can skip to the engine section.
 
 ## The sidebar says "Engine offline" / "Starting engine"
 
-**Cause:** the webview cannot reach the engine. Four possibilities, in order of
+**Cause:** the webview cannot reach the engine. Five possibilities, in order of
 likelihood.
 
+0. **Only the UI was started.** `python scripts/localshelf.py --ui-only` serves
+   `frontend/` and nothing else, so the app shows the orange banner *The local
+   engine is not running*. Use `START.cmd` (both halves) and the banner
+   disappears on the next health poll, or press **Retry** after starting
+   `python backend/server.py --port 8765`.
 1. **The engine is still starting.** The shell waits up to ~10 s for the port and
    the UI polls `/system/health` every 10 s. Give it a moment.
 2. **The engine crashed at startup.** In a debug build, run
@@ -150,7 +155,7 @@ That is the honest limit of a ~32 MB OCR model, not a bug.
 | Symptom | Cause | Fix |
 | --- | --- | --- |
 | `Scan & Import is turned off in Settings.` | `ocr_enabled` is false | Turn it on in *Settings → Scan & Import* |
-| 503 `The OCR engine (rapidocr) is not installed in this build` | the frozen bundle was built without the OCR dependencies | rebuild the engine (`npm run build:engine`) after `pip install -r backend/requirements.txt` |
+| 503 `The OCR engine (rapidocr) is not installed in this build` | the frozen bundle was built without the OCR dependencies | rebuild the engine (`PACKAGE.cmd`, or `powershell -File backend/build_sidecar.ps1`) after `pip install -r backend/requirements.txt` |
 | 503 `No OCR weights at … and no usable copy at …` | corrupted install or a source checkout without the assets | `backend/.venv/Scripts/python backend/fetch_ocr.py`, or reinstall |
 
 A 400 for a 25 MB+ image is the upload cap, not a failure of the model.
@@ -276,7 +281,7 @@ and restart the engine. Only loopback URLs make sense for an offline app.
 Windows 10 may not. Install the Evergreen WebView2 Runtime from Microsoft.
 
 **Cause (closes):** the shell panicked while building the window — check the
-installed app's event log, or run `npm run tauri:dev` to see console output.
+installed app's event log, or run `cargo tauri dev` to see console output.
 
 ## Antivirus quarantines the engine or the install
 
