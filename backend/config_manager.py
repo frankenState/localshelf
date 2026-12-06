@@ -18,7 +18,7 @@ from typing import Any
 
 APP_NAME = "LocalShelf"
 DEFAULT_ROOT = Path("C:/LocalShelf")
-APP_VERSION = "1.0.0"
+APP_VERSION = "1.0.1"
 
 DATA_ENTRIES = (
     "config.json",
